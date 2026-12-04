@@ -1,0 +1,22 @@
+# IDE
+.idea/
+.vscode/
+
+# macOS
+.DS_Store
+
+# Build output
+/bin/
+/dist/
+*.exe
+*.test
+
+# Test coverage
+coverage.out
+
+# Local environment
+.env
+.env.local
+
+# Logs
+*.log
