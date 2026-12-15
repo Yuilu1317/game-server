@@ -1,8 +1,13 @@
 package main
 
 import (
+	"context"
 	"log"
 	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
 )
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {
@@ -30,10 +35,41 @@ func main() {
 
 	mux.HandleFunc("GET /version", versionHandler)
 
+	server := &http.Server{
+		Addr:    "127.0.0.1:8080",
+		Handler: mux,
+	}
+
 	log.Println("Starting HTTP server on 127.0.0.1:8080")
 
-	err := http.ListenAndServe("127.0.0.1:8080", mux)
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+
+	go func() {
+		err := server.ListenAndServe()
+		if err != nil && err != http.ErrServerClosed {
+			log.Fatal(err)
+		}
+	}()
+
+	<-stop
+
+	log.Println("Shutdown signal received")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+
+	err := server.Shutdown(ctx)
+	cancel()
+
 	if err != nil {
-		log.Fatal(err)
+		log.Printf("Failed to gracefully shut down server: %v", err)
+
+		if closeErr := server.Close(); closeErr != nil {
+			log.Printf("Failed to force close server: %v", closeErr)
+		}
+
+		os.Exit(1)
 	}
+
+	log.Println("HTTP server stopped gracefully")
 }
