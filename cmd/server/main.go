@@ -59,11 +59,13 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 
 	err := server.Shutdown(ctx)
+	//在可能调用os.Exit(1)之前释放资源，因为调用os.Exit(1)会立即结束程序，跳过延迟执行函数。
 	cancel()
 
 	if err != nil {
 		log.Printf("Failed to gracefully shut down server: %v", err)
 
+		//如果有序关闭失败，则强行关闭剩余http连接
 		if closeErr := server.Close(); closeErr != nil {
 			log.Printf("Failed to force close server: %v", closeErr)
 		}
